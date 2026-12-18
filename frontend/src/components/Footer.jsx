@@ -1,49 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Settings } from 'lucide-react';
-import { api } from '../services/api';
+import React from 'react';
+import { Sparkles } from 'lucide-react';
+import { PROFILE, SOCIAL_LINKS } from '../data/portfolioData';
 import { SocialBrandIcon } from './BrandIcons';
 
-export const Footer = () => {
-  const [profile, setProfile] = useState(null);
-  const [socialLinks, setSocialLinks] = useState([]);
-
-  useEffect(() => {
-    let isMounted = true;
-    Promise.all([
-      api.getProfile().catch(() => null),
-      api.getSocialLinks().catch(() => [])
-    ]).then(([prof, links]) => {
-      if (isMounted) {
-        if (prof) setProfile(prof);
-        if (links && links.length > 0) setSocialLinks(links);
-      }
-    });
-
-    return () => { isMounted = false; };
-  }, []);
-
-  // Compute brand name parts
-  const brandFull = profile?.footer_brand || 'devil37';
+export const Footer = ({ onReplayIntro }) => {
+  const brandFull = PROFILE.footer_brand || 'devil37';
   const brandLetters = brandFull.replace(/\d+$/, '');
   const brandNumbers = brandFull.match(/\d+$/)?.[0] || '';
 
-  // Compute footer copyright text
   const currentYear = new Date().getFullYear();
-  const rawFooterText = profile?.footer_text || 'Built with Precision & Performance.';
+  const rawFooterText = PROFILE.footer_text || 'Built with Precision & Performance.';
   const formattedFooterText = rawFooterText.replace(/\{year\}/gi, currentYear);
 
-  // Fallback links if no social links in database yet
-  const displayLinks = (socialLinks && socialLinks.length > 0) 
-    ? socialLinks.filter(l => l.is_active !== false)
-    : [
-        ...(profile?.github_url ? [{ platform: 'github', label: 'GitHub', url: profile.github_url }] : [{ platform: 'github', label: 'GitHub', url: 'https://github.com/omkar96-18/' }]),
-        ...(profile?.linkedin_url ? [{ platform: 'linkedin', label: 'LinkedIn', url: profile.linkedin_url }] : [{ platform: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/omkar-pardeshi-09b7b7348/' }]),
-        ...(profile?.twitter_url ? [{ platform: 'twitter', label: 'Twitter / X', url: profile.twitter_url }] : []),
-        ...(profile?.leetcode_url ? [{ platform: 'leetcode', label: 'LeetCode', url: profile.leetcode_url }] : []),
-        ...(profile?.kaggle_url ? [{ platform: 'kaggle', label: 'Kaggle', url: profile.kaggle_url }] : []),
-        ...(profile?.youtube_url ? [{ platform: 'youtube', label: 'YouTube', url: profile.youtube_url }] : []),
-      ];
+  const displayLinks = SOCIAL_LINKS.filter((l) => l.is_active !== false);
 
   return (
     <footer className="footer-wrapper">
@@ -57,22 +26,30 @@ export const Footer = () => {
           <p>© {currentYear} — {formattedFooterText}</p>
         </div>
         <div className="footer-right">
-          {displayLinks.map((link, idx) => (
-            <a 
-              key={link.id || idx}
-              href={link.url} 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="footer-social-link" 
+          {onReplayIntro && (
+            <button
+              type="button"
+              onClick={onReplayIntro}
+              className="footer-helios-btn"
+              title="Launch Helios Solar System Intro"
+            >
+              <Sparkles size={12} />
+              <span>Helios Intro</span>
+            </button>
+          )}
+          {displayLinks.map((link) => (
+            <a
+              key={link.id}
+              href={link.url}
+              target={link.url.startsWith('mailto:') ? undefined : '_blank'}
+              rel={link.url.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+              className="footer-social-link"
               title={link.label || link.platform}
               aria-label={link.label || link.platform}
             >
               <SocialBrandIcon platform={link.platform} icon={link.icon} size={15} />
             </a>
           ))}
-          <Link to="/admin/login" className="footer-admin-link" title="Admin Portal / Control Center" aria-label="Admin Portal">
-            <Settings size={14} />
-          </Link>
         </div>
       </div>
 
@@ -118,6 +95,24 @@ export const Footer = () => {
           gap: 16px;
           flex-wrap: wrap;
         }
+        .footer-helios-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 4px 10px;
+          border-radius: 999px;
+          border: 1px solid var(--border-color);
+          background: transparent;
+          color: var(--text-secondary);
+          font-family: var(--font-mono);
+          font-size: 0.68rem;
+          cursor: pointer;
+          transition: var(--transition-smooth);
+        }
+        .footer-helios-btn:hover {
+          color: var(--accent-red);
+          border-color: var(--accent-red);
+        }
         .footer-social-link {
           color: var(--text-muted);
           transition: var(--transition-smooth);
@@ -129,20 +124,6 @@ export const Footer = () => {
           color: var(--accent-red);
           transform: translateY(-2px);
           filter: drop-shadow(0 0 6px var(--accent-red));
-        }
-        .footer-admin-link {
-          color: var(--text-muted);
-          opacity: 0.4;
-          transition: var(--transition-smooth);
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          margin-left: 4px;
-        }
-        .footer-admin-link:hover {
-          color: var(--text-secondary);
-          opacity: 1;
-          transform: rotate(45deg);
         }
         @media (max-width: 600px) {
           .footer-container { flex-direction: column; gap: 12px; text-align: center; }

@@ -1,124 +1,115 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronUp, Terminal } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { ArrowUp } from 'lucide-react';
 
 export const ScrollToTop = () => {
-  const [isVisible, setIsVisible] = useState(false);
+  const btnRef = useRef(null);
+  const circleRef = useRef(null);
 
   useEffect(() => {
-    const toggleVisibility = () => {
-      if (window.scrollY > 300) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
+    let ticking = false;
+    const CIRCUMFERENCE = 2 * Math.PI * 20;
+
+    const update = () => {
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.min(1, Math.max(0, scrollY / maxScroll));
+
+      if (circleRef.current) {
+        circleRef.current.style.strokeDashoffset = `${(CIRCUMFERENCE * (1 - pct)).toFixed(2)}`;
+      }
+      if (btnRef.current) {
+        btnRef.current.classList.toggle('is-visible', scrollY > 360);
+      }
+      ticking = false;
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(update);
+        ticking = true;
       }
     };
 
-    window.addEventListener('scroll', toggleVisibility);
-    return () => window.removeEventListener('scroll', toggleVisibility);
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, []);
 
   const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
+    if (window.lenis) {
+      window.lenis.scrollTo(0, { duration: 1.05 });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
-  if (!isVisible) return null;
-
   return (
-    <button 
-      onClick={scrollToTop} 
-      className="scroll-to-top-btn glass-panel animate-in"
-      aria-label="Scroll to top & terminal"
-      title="devil37@portfolio:~$ cd /top"
+    <button
+      ref={btnRef}
+      type="button"
+      onClick={scrollToTop}
+      className="st-back-top"
+      aria-label="Back to top"
+      title="Back to top"
     >
-      <div className="scroll-btn-inner">
-        <Terminal size={14} className="terminal-btn-icon" />
-        <span className="scroll-btn-text">TOP</span>
-        <ChevronUp size={16} className="chevron-icon" />
-      </div>
+      <svg viewBox="0 0 46 46" className="st-back-ring" aria-hidden="true">
+        <circle cx="23" cy="23" r="20" className="st-ring-track" />
+        <circle
+          ref={circleRef}
+          cx="23"
+          cy="23"
+          r="20"
+          className="st-ring-fill"
+          strokeDasharray={2 * Math.PI * 20}
+          strokeDashoffset={2 * Math.PI * 20}
+        />
+      </svg>
+      <ArrowUp size={16} />
 
       <style>{`
-        .scroll-to-top-btn {
+        .st-back-top {
           position: fixed;
-          bottom: 28px;
-          right: 28px;
-          z-index: 9990;
-          padding: 10px 16px;
-          background: rgba(7, 7, 10, 0.75);
-          border: 1px solid rgba(246, 36, 64, 0.4);
-          border-radius: 999px;
-          cursor: pointer;
-          color: #FFFFFF;
-          backdrop-filter: blur(20px) saturate(180%);
-          -webkit-backdrop-filter: blur(20px) saturate(180%);
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 15px rgba(246, 36, 64, 0.25);
-          transition: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+          right: 22px;
+          bottom: 22px;
+          z-index: 90;
+          width: 46px;
+          height: 46px;
+          border-radius: 50%;
+          border: 0;
+          background: rgba(17, 15, 16, 0.92);
+          color: #F8FAFC;
           display: flex;
           align-items: center;
           justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+          opacity: 0;
+          visibility: hidden;
+          transform: translateY(10px);
+          transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.25s ease, color 0.2s ease;
         }
-
-        body.light-theme .scroll-to-top-btn {
-          background: rgba(255, 255, 255, 0.85);
-          border: 1px solid rgba(246, 36, 64, 0.35);
+        body.light-theme .st-back-top {
+          background: #FFFFFF;
           color: #0F172A;
-          box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12), 0 0 15px rgba(246, 36, 64, 0.15);
+          box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
         }
-
-        .scroll-btn-inner {
-          display: flex;
-          align-items: center;
-          gap: 7px;
-          font-family: var(--font-mono);
-          font-size: 0.72rem;
-          font-weight: 700;
-          letter-spacing: 1px;
+        .st-back-top.is-visible { opacity: 1; visibility: visible; transform: translateY(0); }
+        .st-back-top:hover { color: var(--accent-red); transform: translateY(-2px); }
+        .st-back-ring {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          transform: rotate(-90deg);
+          pointer-events: none;
         }
-
-        .terminal-btn-icon {
-          color: var(--accent-red);
-        }
-
-        .chevron-icon {
-          color: var(--accent-red);
-          transition: transform 0.3s ease;
-        }
-
-        .scroll-to-top-btn:hover {
-          transform: translateY(-4px) scale(1.05);
-          background: var(--accent-red);
-          border-color: var(--accent-red);
-          color: #FFFFFF;
-          box-shadow: 0 15px 35px rgba(246, 36, 64, 0.4), 0 0 25px var(--accent-red);
-        }
-
-        .scroll-to-top-btn:hover .terminal-btn-icon,
-        .scroll-to-top-btn:hover .chevron-icon {
-          color: #FFFFFF;
-        }
-
-        .scroll-to-top-btn:hover .chevron-icon {
-          transform: translateY(-2px);
-        }
-
-        @keyframes animateIn {
-          from { opacity: 0; transform: translateY(20px) scale(0.9); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        .animate-in {
-          animation: animateIn 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-        }
-
-        @media (max-width: 600px) {
-          .scroll-to-top-btn {
-            bottom: 20px;
-            right: 18px;
-            padding: 8px 12px;
-          }
-          .scroll-btn-text { display: none; }
-        }
+        .st-ring-track { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 2; }
+        body.light-theme .st-ring-track { stroke: rgba(15, 23, 42, 0.12); }
+        .st-ring-fill { fill: none; stroke: var(--accent-red); stroke-width: 2.2; stroke-linecap: round; }
       `}</style>
     </button>
   );

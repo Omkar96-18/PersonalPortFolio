@@ -1,27 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import Lenis from 'lenis';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
-import BlogList from './pages/BlogList';
-import BlogDetail from './pages/BlogDetail';
-import AdminLogin from './pages/AdminLogin';
-import AdminDashboard from './pages/AdminDashboard';
-import NotFound from './pages/NotFound';
 import AntigravityBackground from './components/AntigravityBackground';
 import CustomCursor from './components/CustomCursor';
-import UniverseLanding from './components/UniverseLanding';
 import SEOHeadManager from './components/SEOHeadManager';
+import CommandPalette from './components/CommandPalette';
+
+const BlogList = lazy(() => import('./pages/BlogList'));
+const BlogDetail = lazy(() => import('./pages/BlogDetail'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const UniverseLanding = lazy(() => import('./components/UniverseLanding'));
 
 function SmoothScrollManager() {
   const location = useLocation();
 
   useEffect(() => {
-    // Initialize Lenis smooth scroll engine
     const lenis = new Lenis({
       duration: 1.15,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // smooth exponential deceleration
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
@@ -46,7 +45,6 @@ function SmoothScrollManager() {
     };
   }, []);
 
-  // Handle route change scrolling seamlessly with element retry
   useEffect(() => {
     if (location.hash) {
       const scrollWithRetry = (attempts = 0) => {
@@ -72,17 +70,78 @@ function SmoothScrollManager() {
   return null;
 }
 
+function IntroGate({ showIntro, onEnter }) {
+  const location = useLocation();
+  const isHomeRoute =
+    location.pathname === '/' ||
+    location.pathname === '/PersonalPortFolio' ||
+    location.pathname === '/PersonalPortfolio';
+
+  if (!showIntro) return null;
+  if (!isHomeRoute && sessionStorage.getItem('helios_replay') !== '1') return null;
+  return (
+    <Suspense fallback={null}>
+      <UniverseLanding onEnter={onEnter} />
+    </Suspense>
+  );
+}
+
 function App() {
-  // Show landing intro once per page session, re-enabling when user reloads the browser
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(() => {
+    try {
+      return sessionStorage.getItem('helios_intro_seen') !== '1';
+    } catch {
+      return true;
+    }
+  });
 
-  const handleEnterSystem = () => {
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('theme') || 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    if (theme === 'light') document.body.classList.add('light-theme');
+    else document.body.classList.remove('light-theme');
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  useEffect(() => {
+    const onToggleEvent = () => toggleTheme();
+    window.addEventListener('toggle-portfolio-theme', onToggleEvent);
+    return () => window.removeEventListener('toggle-portfolio-theme', onToggleEvent);
+  }, [toggleTheme]);
+
+  const handleEnterSystem = useCallback(() => {
+    try {
+      sessionStorage.setItem('helios_intro_seen', '1');
+      sessionStorage.removeItem('helios_replay');
+    } catch {
+      // ignore storage errors
+    }
     setShowIntro(false);
-  };
+  }, []);
 
-  // React Router basename must NOT have a trailing slash.
-  // Vite's BASE_URL is '/PersonalPortFolio/' (trailing slash included), so we strip it.
-  // Without this, routes like /admin/login become //admin/login on GitHub Pages.
+  const handleReplayIntro = useCallback(() => {
+    try {
+      sessionStorage.setItem('helios_replay', '1');
+    } catch {
+      // ignore
+    }
+    setShowIntro(true);
+  }, []);
+
   const rawBase = import.meta.env.BASE_URL || '/';
   const baseName = rawBase.replace(/\/$/, '') || '/';
 
@@ -91,38 +150,27 @@ function App() {
       <SEOHeadManager />
       <SmoothScrollManager />
       <CustomCursor />
-      {showIntro && <UniverseLanding onEnter={handleEnterSystem} />}
-      <Navbar />
-      <AntigravityBackground 
-        count={610}
-        magnetRadius={10}
-        ringRadius={18}
-        waveSpeed={0.9}
-        waveAmplitude={1}
-        particleSize={1.5}
-        lerpSpeed={0.17}
-        color="#ff8282"
-        autoAnimate
-        particleVariance={1.9}
-        rotationSpeed={0.3}
-        depthFactor={2.6}
-        pulseSpeed={4.5}
-        particleShape="capsule"
-        fieldStrength={6}
+      <CommandPalette
+        onReplayIntro={handleReplayIntro}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
+      <IntroGate showIntro={showIntro} onEnter={handleEnterSystem} />
+      <Navbar theme={theme} onToggleTheme={toggleTheme} />
+      <AntigravityBackground />
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/PersonalPortFolio" element={<Home />} />
-          <Route path="/PersonalPortfolio" element={<Home />} />
-          <Route path="/blogs" element={<BlogList />} />
-          <Route path="/blogs/:slug" element={<BlogDetail />} />
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <Suspense fallback={<div className="loader-container"><div className="loader" /></div>}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/PersonalPortFolio" element={<Home />} />
+            <Route path="/PersonalPortfolio" element={<Home />} />
+            <Route path="/blogs" element={<BlogList />} />
+            <Route path="/blogs/:slug" element={<BlogDetail />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
-      <Footer />
+      <Footer onReplayIntro={handleReplayIntro} />
     </Router>
   );
 }

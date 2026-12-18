@@ -83,7 +83,6 @@ export const LinkIcon = ({ size = 20, className = '', ...props }) => (
   </svg>
 );
 
-// Smart Social Brand Icon Resolver helper
 export const SocialBrandIcon = ({ platform, icon, size = 18, className = '', ...props }) => {
   const p = (icon || platform || '').toLowerCase().trim();
   if (p.includes('github') || p.includes('git')) return <Github size={size} className={className} {...props} />;
@@ -117,8 +116,16 @@ export const ReactIcon = ({ size = 20 }) => (
   </svg>
 );
 
+export const NextJsIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M8.5 16V8l7.5 10" />
+    <path d="M15.5 8v4.5" />
+  </svg>
+);
+
 export const DjangoIcon = ({ size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="#0C4B33">
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="#10B981">
     <path d="M11.666 0h2.954v18.064c-1.39.263-2.615.34-3.666.34-3.864 0-5.72-1.758-5.72-5.074 0-3.36 2.083-5.337 5.257-5.337.457 0 .804.032 1.175.109V0zm0 10.354a2.916 2.916 0 0 0-.82-.109c-1.574 0-2.5.94-2.5 2.766 0 1.742.85 2.616 2.378 2.616.324 0 .633-.032.942-.093v-5.18zM17.382 8.012h2.954V24h-2.954V8.012zM17.382 3.167h2.954v2.923h-2.954V3.167z" />
   </svg>
 );
@@ -149,7 +156,7 @@ export const TensorFlowIcon = ({ size = 20 }) => (
 );
 
 export const PostgresIcon = ({ size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="#336791">
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="#38BDF8">
     <path d="M11.966 0C5.357 0 0 5.357 0 11.966c0 6.609 5.357 11.966 11.966 11.966 6.609 0 11.966-5.357 11.966-11.966C23.932 5.357 18.575 0 11.966 0zm4.842 16.486c-.722.56-1.638.892-2.632.892-2.316 0-4.195-1.879-4.195-4.195 0-.994.332-1.91 1.012-2.632l1.625 1.625c-.274.274-.442.652-.442 1.007 0 .783.635 1.418 1.418 1.418.355 0 .733-.168 1.007-.442l2.207 2.327z" />
   </svg>
 );
@@ -173,43 +180,47 @@ export const N8nIcon = ({ size = 20 }) => (
   </svg>
 );
 
-// Smart Brand Icon Resolver helper
+export const AiAgentIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#F62440" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="5" r="2.5" />
+    <circle cx="5.5" cy="18" r="2.5" />
+    <circle cx="18.5" cy="18" r="2.5" />
+    <path d="M10.7 7.2 6.8 15.7" />
+    <path d="M13.3 7.2l3.9 8.5" />
+    <path d="M8 18h8" />
+  </svg>
+);
+
+export const AnalyticsIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 3v18h18" />
+    <rect x="7" y="10" width="3" height="7" rx="1" />
+    <rect x="12.5" y="6" width="3" height="11" rx="1" />
+    <rect x="18" y="13" width="3" height="4" rx="1" />
+  </svg>
+);
+
 export const TechBrandIcon = ({ name, size = 20 }) => {
   const n = (name || '').toLowerCase();
   if (n.includes('python')) return <PythonIcon size={size} />;
   if (n.includes('react')) return <ReactIcon size={size} />;
+  if (n.includes('next')) return <NextJsIcon size={size} />;
   if (n.includes('django')) return <DjangoIcon size={size} />;
   if (n.includes('fastapi')) return <FastApiIcon size={size} />;
   if (n.includes('go') || n === 'golang') return <GoIcon size={size} />;
   if (n.includes('pytorch') || n.includes('torch')) return <PyTorchIcon size={size} />;
   if (n.includes('tensor')) return <TensorFlowIcon size={size} />;
-  if (n.includes('postgres') || n.includes('sql')) return <PostgresIcon size={size} />;
-  if (n.includes('docker') || n.includes('container')) return <DockerIcon size={size} />;
+  if (n.includes('postgres') || n.includes('sql') || n.includes('pgvector') || n.includes('supabase') || n.includes('vector')) return <PostgresIcon size={size} />;
+  if (n.includes('docker') || n.includes('container') || n.includes('ci/cd')) return <DockerIcon size={size} />;
   if (n.includes('javascript') || n === 'js') return <JsIcon size={size} />;
   if (n.includes('n8n')) return <N8nIcon size={size} />;
+  if (n.includes('crew') || n.includes('rag') || n.includes('nlp') || n.includes('agent')) return <AiAgentIcon size={size} />;
+  if (n.includes('data science') || n.includes('analytics') || n.includes('scikit')) return <AnalyticsIcon size={size} />;
 
-  // Default fallback icon
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <polyline points="16 18 22 12 16 6" />
       <polyline points="8 6 2 12 8 18" />
     </svg>
   );
-};
-
-// Brand Color Mapping helper
-export const getTechBrandColor = (name) => {
-  const n = (name || '').toLowerCase();
-  if (n.includes('python')) return '#3776AB';
-  if (n.includes('react')) return '#61DAFB';
-  if (n.includes('django')) return '#0C4B33';
-  if (n.includes('fastapi')) return '#059669';
-  if (n.includes('go') || n === 'golang') return '#00ADD8';
-  if (n.includes('pytorch')) return '#EE4C2C';
-  if (n.includes('tensor')) return '#FF6F00';
-  if (n.includes('postgres') || n.includes('sql')) return '#336791';
-  if (n.includes('docker')) return '#2496ED';
-  if (n.includes('javascript') || n === 'js') return '#F7DF1E';
-  if (n.includes('n8n')) return '#EA4B71';
-  return '#F62440'; // Default Crimson accent
 };

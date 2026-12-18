@@ -1,50 +1,51 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Calendar, ArrowRight, Clock, BookOpen, BookOpenText, X, Sparkles } from 'lucide-react';
-import { api } from '../services/api';
+import { BLOGS } from '../data/portfolioData';
+import ScrollToTop from '../components/ScrollToTop';
 
-const calculateReadTime = content => {
-  const words = (content || '').trim().split(/\s+/).length;
-  return `${Math.ceil(words / 200)} min`;
+const calculateReadTime = (content) => {
+  const words = (content || '').trim().split(/\s+/).filter(Boolean).length;
+  return `${Math.max(1, Math.ceil(words / 200))} min`;
 };
 
 export const BlogList = () => {
-  const [blogs, setBlogs]             = useState([]);
-  const [loading, setLoading]         = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
 
-  useEffect(() => {
-    api.getBlogs()
-      .then(data => setBlogs(data || []))
-      .catch(err => console.error('Failed to fetch blogs', err))
-      .finally(() => setLoading(false));
-  }, []);
+  const blogs = useMemo(() => BLOGS.filter((b) => b.is_published !== false), []);
 
-  const allTags = Array.from(new Set(blogs.flatMap(b => b.tags_list || [])));
+  const tagCounts = useMemo(() => {
+    const counts = {};
+    blogs.forEach((b) => {
+      (b.tags_list || []).forEach((t) => {
+        counts[t] = (counts[t] || 0) + 1;
+      });
+    });
+    return counts;
+  }, [blogs]);
 
-  const filteredBlogs = blogs.filter(blog => {
-    const s = searchQuery.toLowerCase();
-    const matchSearch = blog.title.toLowerCase().includes(s) ||
-                        blog.excerpt.toLowerCase().includes(s);
-    const matchTag    = selectedTag ? blog.tags_list.includes(selectedTag) : true;
-    return matchSearch && matchTag;
-  });
+  const allTags = useMemo(() => Object.keys(tagCounts), [tagCounts]);
 
-  if (loading) return (
-    <div className="loader-container">
-      <div className="loader" />
-      <p>Loading articles...</p>
-    </div>
-  );
+  const filteredBlogs = useMemo(() => {
+    const s = searchQuery.trim().toLowerCase();
+    return blogs.filter((blog) => {
+      const matchSearch =
+        !s ||
+        blog.title.toLowerCase().includes(s) ||
+        blog.excerpt.toLowerCase().includes(s) ||
+        (blog.tags || '').toLowerCase().includes(s);
+      const matchTag = selectedTag ? (blog.tags_list || []).includes(selectedTag) : true;
+      return matchSearch && matchTag;
+    });
+  }, [blogs, searchQuery, selectedTag]);
 
   return (
     <div className="bloglist-page">
+      <ScrollToTop />
       <div className="bloglist-ambient-glow" />
 
       <div className="container">
-
-        {/* ── Page Header ── */}
         <div className="bl-page-header">
           <div className="bl-header-left">
             <div className="bl-eyebrow">
@@ -58,18 +59,23 @@ export const BlogList = () => {
           </p>
         </div>
 
-        {/* ── Toolbar: search + tag strip ── */}
         <div className="bl-toolbar">
           <div className="bl-search">
             <Search size={15} className="bl-search-icon" />
             <input
               type="text"
-              placeholder="Search by title, keyword or topic…"
+              placeholder="Search by title, keyword, or tag…"
               value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search technical articles"
             />
             {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="bl-clear-btn">
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="bl-clear-btn"
+                aria-label="Clear search"
+              >
                 <X size={13} />
               </button>
             )}
@@ -77,31 +83,36 @@ export const BlogList = () => {
 
           <div className="bl-tag-strip">
             <button
+              type="button"
               className={`bl-tag-btn ${selectedTag === '' ? 'active' : ''}`}
               onClick={() => setSelectedTag('')}
             >
               All <span className="bl-tag-count">{blogs.length}</span>
             </button>
-            {allTags.map(tag => (
+            {allTags.map((tag) => (
               <button
                 key={tag}
+                type="button"
                 className={`bl-tag-btn ${selectedTag === tag ? 'active' : ''}`}
                 onClick={() => setSelectedTag(tag)}
               >
-                {tag}
+                {tag} <span className="bl-tag-count">{tagCounts[tag]}</span>
               </button>
             ))}
           </div>
         </div>
 
-        {/* ── Articles grid / empty ── */}
         {filteredBlogs.length === 0 ? (
           <div className="bl-empty">
             <Sparkles size={28} className="bl-empty-icon" />
             <h3>No articles match your filters</h3>
             <p>Try clearing the search query or selecting a different tag.</p>
             <button
-              onClick={() => { setSearchQuery(''); setSelectedTag(''); }}
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedTag('');
+              }}
               className="btn btn-secondary btn-sm"
             >
               Reset Filters
@@ -109,20 +120,20 @@ export const BlogList = () => {
           </div>
         ) : (
           <div className="bl-grid">
-            {filteredBlogs.map((blog, idx) => {
+            {filteredBlogs.map((blog) => {
               const readTime = calculateReadTime(blog.content);
               const primaryTag = blog.tags_list?.[0] || 'Article';
               const dateStr = new Date(blog.created_at).toLocaleDateString('en-US', {
-                year: 'numeric', month: 'short', day: 'numeric'
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
               });
 
               return (
                 <article key={blog.id} className="bl-card">
-
-                  {/* Cover / placeholder */}
                   <Link to={`/blogs/${blog.slug}`} className="bl-card-img-wrap">
                     {blog.cover_image_url ? (
-                      <img src={blog.cover_image_url} alt={blog.title} className="bl-card-img" />
+                      <img src={blog.cover_image_url} alt={blog.title} className="bl-card-img" loading="lazy" />
                     ) : (
                       <div className="bl-card-placeholder">
                         <BookOpenText size={28} />
@@ -130,10 +141,8 @@ export const BlogList = () => {
                     )}
                     <div className="bl-card-img-overlay" />
                     <span className="bl-primary-tag">{primaryTag}</span>
-                    {!blog.is_published && <span className="bl-draft-chip">DRAFT</span>}
                   </Link>
 
-                  {/* Body */}
                   <div className="bl-card-body">
                     <div className="bl-card-meta">
                       <span><Calendar size={11} /> {dateStr}</span>
@@ -149,14 +158,20 @@ export const BlogList = () => {
 
                     <div className="bl-card-footer">
                       {blog.tags_list?.slice(0, 3).map((tag, i) => (
-                        <span key={i} className="bl-tag-pill">#{tag}</span>
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setSelectedTag(tag === selectedTag ? '' : tag)}
+                          className="bl-tag-pill"
+                        >
+                          #{tag}
+                        </button>
                       ))}
                       <Link to={`/blogs/${blog.slug}`} className="bl-read-link">
                         Read <ArrowRight size={12} />
                       </Link>
                     </div>
                   </div>
-
                 </article>
               );
             })}
@@ -165,7 +180,6 @@ export const BlogList = () => {
       </div>
 
       <style>{`
-        /* ─── BLOG LIST PAGE — MINIMAL PROFESSIONAL ─── */
         .bloglist-page {
           padding-top: 100px;
           padding-bottom: 96px;
@@ -181,12 +195,11 @@ export const BlogList = () => {
         }
         .bloglist-page .container { position: relative; z-index: 1; }
 
-        /* Page header */
         .bl-page-header {
           display: flex; align-items: flex-end; justify-content: space-between;
-          gap: 40px; margin-bottom: 52px;
+          gap: 40px; margin-bottom: 44px;
           border-bottom: 1px solid rgba(255,255,255,0.06);
-          padding-bottom: 36px;
+          padding-bottom: 32px;
         }
         .bl-header-left { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
         .bl-eyebrow {
@@ -203,24 +216,24 @@ export const BlogList = () => {
           max-width: 460px; margin: 0; text-align: right;
         }
 
-        /* Toolbar */
         .bl-toolbar {
           display: flex; flex-direction: column; gap: 16px;
-          margin-bottom: 44px;
+          margin-bottom: 40px;
           padding: 18px 22px;
-          background: rgba(10,10,15,0.6);
-          border: 1px solid rgba(255,255,255,0.07);
-          border-radius: var(--border-radius-md);
+          background: rgba(10,10,15,0.68);
+          border: 1px solid rgba(255,255,255,0.08);
+          border-radius: 14px;
+          backdrop-filter: blur(16px);
         }
         .bl-search {
           display: flex; align-items: center; gap: 10px;
           background: rgba(0,0,0,0.35);
           border: 1px solid rgba(255,255,255,0.08);
-          border-radius: var(--border-radius-sm);
+          border-radius: 10px;
           padding: 10px 14px;
           transition: border-color 0.25s ease;
         }
-        .bl-search:focus-within { border-color: rgba(246,36,64,0.45); }
+        .bl-search:focus-within { border-color: rgba(246,36,64,0.5); }
         .bl-search-icon { color: var(--accent-red); flex-shrink: 0; }
         .bl-search input {
           background: transparent; border: none;
@@ -240,12 +253,12 @@ export const BlogList = () => {
           display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
         }
         .bl-tag-btn {
-          display: inline-flex; align-items: center; gap: 5px;
+          display: inline-flex; align-items: center; gap: 6px;
           background: rgba(255,255,255,0.04);
           border: 1px solid rgba(255,255,255,0.08);
           color: var(--text-secondary);
           padding: 5px 12px;
-          border-radius: var(--border-radius-sm);
+          border-radius: 999px;
           cursor: pointer; font-size: 0.72rem; font-weight: 600;
           font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.5px;
           transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
@@ -256,36 +269,34 @@ export const BlogList = () => {
           color: #FFFFFF;
         }
         .bl-tag-count {
-          font-size: 0.6rem; opacity: 0.65;
-          background: rgba(255,255,255,0.12);
-          padding: 1px 5px; border-radius: 4px;
+          font-size: 0.62rem; opacity: 0.75;
+          background: rgba(255,255,255,0.14);
+          padding: 1px 6px; border-radius: 999px;
         }
 
-        /* Grid */
         .bl-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
           gap: 20px;
         }
 
-        /* Card */
         .bl-card {
           display: flex; flex-direction: column;
-          background: rgba(10,10,15,0.65);
-          border: 1px solid rgba(255,255,255,0.07);
-          border-radius: var(--border-radius-md);
+          background: rgba(10,10,15,0.72);
+          border: 1px solid rgba(255,255,255,0.08);
+          border-radius: 16px;
           overflow: hidden;
           transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
         }
         .bl-card:hover {
-          border-color: rgba(246,36,64,0.35);
-          box-shadow: 0 16px 40px -12px rgba(0,0,0,0.85);
+          border-color: rgba(246,36,64,0.4);
+          box-shadow: 0 18px 40px -12px rgba(0,0,0,0.85);
           transform: translateY(-4px);
         }
 
         .bl-card-img-wrap {
           display: block; position: relative;
-          height: 180px; overflow: hidden; flex-shrink: 0;
+          height: 190px; overflow: hidden; flex-shrink: 0;
         }
         .bl-card-img {
           width: 100%; height: 100%; object-fit: cover;
@@ -295,23 +306,16 @@ export const BlogList = () => {
         .bl-card:hover .bl-card-img { transform: scale(1.05); }
         .bl-card-img-overlay {
           position: absolute; inset: 0;
-          background: linear-gradient(180deg, transparent 35%, rgba(10,10,15,0.75) 100%);
+          background: linear-gradient(180deg, transparent 35%, rgba(10,10,15,0.78) 100%);
           pointer-events: none;
         }
         .bl-primary-tag {
           position: absolute; bottom: 12px; left: 12px;
           font-family: var(--font-mono); font-size: 0.62rem; font-weight: 700;
           text-transform: uppercase; letter-spacing: 1px;
-          padding: 3px 8px; border-radius: 4px;
+          padding: 4px 10px; border-radius: 999px;
           background: rgba(128,10,28,0.9); border: 1px solid rgba(246,36,64,0.5);
           color: #FFFFFF;
-        }
-        .bl-draft-chip {
-          position: absolute; top: 10px; right: 10px;
-          font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700;
-          padding: 2px 7px; border-radius: 4px;
-          background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.35);
-          color: #f59e0b; letter-spacing: 1px;
         }
         .bl-card-placeholder {
           width: 100%; height: 100%;
@@ -329,7 +333,7 @@ export const BlogList = () => {
         .bl-meta-dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(255,255,255,0.2); }
 
         .bl-card-title {
-          font-family: var(--font-sans); font-size: 1.1rem; font-weight: 800;
+          font-family: var(--font-sans); font-size: 1.12rem; font-weight: 800;
           line-height: 1.3; letter-spacing: -0.3px; margin: 0;
         }
         .bl-card-title a { color: #FFFFFF; text-decoration: none; transition: color 0.2s ease; }
@@ -343,17 +347,18 @@ export const BlogList = () => {
 
         .bl-card-footer {
           display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
-          border-top: 1px solid rgba(255,255,255,0.05);
+          border-top: 1px solid rgba(255,255,255,0.06);
           padding-top: 14px; margin-top: auto;
         }
         .bl-tag-pill {
           font-family: var(--font-mono); font-size: 0.65rem; font-weight: 600;
           color: var(--text-secondary); letter-spacing: 0.3px;
-          padding: 3px 8px; border-radius: 4px;
+          padding: 3px 8px; border-radius: 999px;
           background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
-          transition: background 0.2s ease;
+          cursor: pointer;
+          transition: background 0.2s ease, border-color 0.2s ease;
         }
-        .bl-card:hover .bl-tag-pill { background: rgba(246,36,64,0.08); border-color: rgba(246,36,64,0.2); }
+        .bl-tag-pill:hover { background: rgba(246,36,64,0.12); border-color: rgba(246,36,64,0.35); color: #FFFFFF; }
         .bl-read-link {
           margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
           font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700;
@@ -362,7 +367,6 @@ export const BlogList = () => {
         }
         .bl-read-link:hover { gap: 8px; }
 
-        /* Empty state */
         .bl-empty {
           display: flex; flex-direction: column; align-items: center; justify-content: center;
           gap: 14px; padding: 80px 20px; text-align: center;
@@ -373,7 +377,6 @@ export const BlogList = () => {
         .bl-empty h3 { font-size: 1.15rem; font-weight: 700; color: #FFFFFF; margin: 0; }
         .bl-empty p { margin: 0; }
 
-        /* Light mode */
         body.light-theme .bl-page-title { color: #0F172A; }
         body.light-theme .bl-toolbar { background: #FFFFFF; border-color: rgba(0,0,0,0.08); }
         body.light-theme .bl-search { background: #F8FAFC; border-color: rgba(0,0,0,0.1); }

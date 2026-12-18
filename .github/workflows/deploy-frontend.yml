@@ -25,23 +25,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-        
+
       - name: Install Dependencies
         run: npm install
         working-directory: ./frontend
 
-      - name: Build Project
+      - name: Build Static Portfolio
         run: npm run build
         working-directory: ./frontend
-        env:
-          # Adding the VITE_API_BASE_URL
-          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
 
       - name: Upload Artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Change "dist" to "build" if you are using Create React App instead of Vite
-          path: ./frontend/dist 
+          path: ./frontend/dist
 
       - name: Deploy to GitHub Pages
         id: deployment

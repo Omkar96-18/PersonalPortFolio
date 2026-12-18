@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Rocket, Compass, ArrowLeft, Radio, Disc, Sparkles, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Rocket, Compass, Radio, Sparkles, RefreshCw } from 'lucide-react';
 
 export const NotFound = () => {
   const canvasRef = useRef(null);
   const navigate = useNavigate();
-  const [coordinates, setCoordinates] = useState({ ra: '18h 36m 56s', dec: '+38° 47′ 01″' });
+  const [coordinates] = useState({ ra: '18h 36m 56s', dec: '+38° 47′ 01″' });
   const [warpActive, setWarpActive] = useState(false);
   const [warpCountdown, setWarpCountdown] = useState(null);
 

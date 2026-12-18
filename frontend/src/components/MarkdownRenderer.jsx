@@ -12,7 +12,7 @@ export const MarkdownRenderer = ({ content }) => {
       try {
         await navigator.clipboard.writeText(text);
         return true;
-      } catch (err) {
+      } catch {
         console.warn('Navigator clipboard error, trying fallback', err);
       }
     }
@@ -53,7 +53,7 @@ export const MarkdownRenderer = ({ content }) => {
     if (rawData) {
       try {
         codeText = decodeURIComponent(rawData);
-      } catch (err) {
+      } catch {
         codeText = rawData;
       }
     }

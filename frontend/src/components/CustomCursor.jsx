@@ -14,23 +14,20 @@ export const CustomCursor = () => {
     const ring = ringRef.current;
     if (!redDot || !xrayLens || !ring) return;
 
-    // Instant GPU coordinate setters for zero latency on inner elements
-    const xCenterSetter = gsap.quickSetter([redDot, xrayLens], "x", "px");
-    const yCenterSetter = gsap.quickSetter([redDot, xrayLens], "y", "px");
+    const xCenterSetter = gsap.quickSetter([redDot, xrayLens], 'x', 'px');
+    const yCenterSetter = gsap.quickSetter([redDot, xrayLens], 'y', 'px');
 
-    // Comprehensive interactive element detector
     const checkClickable = (target) => {
       if (!target || target === document.body || target === document.documentElement) return false;
-      
+
       const clickableSelector = [
-        'a', 'button', 'input', 'textarea', 'select', 'summary', 'label',
+        'a', 'button', 'summary', 'label',
         '[role="button"]', '[role="link"]', '[role="checkbox"]', '[role="tab"]',
         '[tabindex]:not([tabindex="-1"])',
         '.btn', '.tag', '.clickable', '.nav-link', '.mobile-link',
-        '.project-card', '.insight-card', '.blog-card', '.skill-metric-card',
-        '.stat-card', '.spec-close-btn', '.skill-related-project-pill',
-        '.catalog-trigger-btn', '.in-place-expand-card', '.theme-toggle-btn',
-        '.mobile-toggle', '.tag-filter-btn', '.read-more-link', '.btn-read-more'
+        '.op-skill-card', '.op-proj-card', '.op-filter-pill', '.op-chip-btn',
+        '.op-pillar-row', '.op-related-item', '.op-meta-btn', '.bl-card',
+        '.cmd-trigger-btn', '.theme-toggle-btn', '.mobile-toggle',
       ].join(',');
 
       try {
@@ -38,7 +35,9 @@ export const CustomCursor = () => {
         if (target.closest && target.closest(clickableSelector)) return true;
         const comp = window.getComputedStyle(target);
         if (comp && comp.cursor === 'pointer') return true;
-      } catch (e) {}
+      } catch {
+        return false;
+      }
 
       return false;
     };
@@ -48,52 +47,26 @@ export const CustomCursor = () => {
       isHoveredRef.current = hovered;
 
       if (hovered) {
-        // Dissolve default red dot and bloom the crystal-clear inverted X-Ray lens
-        gsap.to(redDot, {
-          scale: 2.3,
-          opacity: 0,
-          duration: 0.2,
-          ease: 'power2.out',
-          overwrite: 'auto'
-        });
-        gsap.to(xrayLens, {
-          scale: 2,
-          opacity: 1,
-          duration: 0.24,
-          ease: 'power2.out',
-          overwrite: 'auto'
-        });
+        gsap.to(redDot, { scale: 2.3, opacity: 0, duration: 0.2, ease: 'power2.out', overwrite: 'auto' });
+        gsap.to(xrayLens, { scale: 2, opacity: 1, duration: 0.24, ease: 'power2.out', overwrite: 'auto' });
         gsap.to(ring, {
           scale: 2,
           borderColor: 'rgba(255, 255, 255, 0.75)',
           boxShadow: '0 0 16px rgba(246, 36, 64, 0.45)',
           duration: 0.24,
           ease: 'power2.out',
-          overwrite: 'auto'
+          overwrite: 'auto',
         });
       } else {
-        // Return to glowing red cyber dot
-        gsap.to(redDot, {
-          scale: isMouseDownRef.current ? 0.7 : 1,
-          opacity: 1,
-          duration: 0.22,
-          ease: 'power2.out',
-          overwrite: 'auto'
-        });
-        gsap.to(xrayLens, {
-          scale: 0.25,
-          opacity: 0,
-          duration: 0.2,
-          ease: 'power2.out',
-          overwrite: 'auto'
-        });
+        gsap.to(redDot, { scale: isMouseDownRef.current ? 0.7 : 1, opacity: 1, duration: 0.22, ease: 'power2.out', overwrite: 'auto' });
+        gsap.to(xrayLens, { scale: 0.25, opacity: 0, duration: 0.2, ease: 'power2.out', overwrite: 'auto' });
         gsap.to(ring, {
           scale: isMouseDownRef.current ? 0.85 : 1,
           borderColor: 'rgba(246, 36, 64, 0.65)',
           boxShadow: '0 0 10px rgba(246, 36, 64, 0.3)',
           duration: 0.22,
           ease: 'power2.out',
-          overwrite: 'auto'
+          overwrite: 'auto',
         });
       }
     };
@@ -102,13 +75,12 @@ export const CustomCursor = () => {
       xCenterSetter(e.clientX);
       yCenterSetter(e.clientY);
 
-      // Smooth elastic follower for outer ring
       gsap.to(ring, {
         x: e.clientX,
         y: e.clientY,
         duration: 0.16,
         ease: 'power2.out',
-        overwrite: 'auto'
+        overwrite: 'auto',
       });
     };
 
@@ -119,8 +91,7 @@ export const CustomCursor = () => {
     };
 
     const onMouseOut = (e) => {
-      const nextTarget = e.relatedTarget;
-      if (!checkClickable(nextTarget)) {
+      if (!checkClickable(e.relatedTarget)) {
         setHoverState(false);
       }
     };
@@ -181,13 +152,8 @@ export const CustomCursor = () => {
 
   return (
     <>
-      {/* 1. Default Vibrant Crimson Glowing Cyber Dot */}
       <div ref={redDotRef} className="custom-cursor-red-dot" />
-
-      {/* 2. Scaled Crystal Clear Inverted X-Ray Lens (Active on Hover) */}
       <div ref={xrayLensRef} className="custom-cursor-xray-lens" />
-
-      {/* 3. Smooth Trailing Aura Ring */}
       <div ref={ringRef} className="custom-cursor-ring" />
 
       <style>{`
@@ -238,15 +204,17 @@ export const CustomCursor = () => {
           will-change: transform, border-color, box-shadow;
         }
 
-        /* Hide system cursor on desktop */
+        /* Hide system cursor on non-input interactive elements on desktop */
         @media (pointer: fine) {
-          *, body, a, button, input, textarea, select {
+          body, a, button {
             cursor: none !important;
+          }
+          input, textarea, select {
+            cursor: text !important;
           }
         }
 
-        /* Disable custom cursor on touch / mobile devices */
-        @media (max-width: 768px), (pointer: coarse) {
+        @media (max-width: 768px), (pointer: coarse), (prefers-reduced-motion: reduce) {
           .custom-cursor-red-dot, .custom-cursor-xray-lens, .custom-cursor-ring {
             display: none !important;
           }
